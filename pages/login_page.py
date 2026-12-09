@@ -1,6 +1,5 @@
 import allure
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
 
 from pages.base_page import BasePage
 
@@ -19,6 +18,7 @@ class LoginPage(BasePage):
     SUBMIT_BUTTON = (By.XPATH, "//button[normalize-space()='Войти']")
     ORDER_BUTTON = (By.XPATH, "//button[normalize-space()='Оформить заказ']")
 
+    @allure.step("Открыть страницу авторизации")
     def open(self) -> None:
         super().open(self.PATH)
 
@@ -35,4 +35,4 @@ class LoginPage(BasePage):
         password_input.send_keys(password)
 
         self.click(self.SUBMIT_BUTTON)
-        self.wait_for(EC.visibility_of_element_located(self.ORDER_BUTTON))
+        self.wait_until_visible(self.ORDER_BUTTON)

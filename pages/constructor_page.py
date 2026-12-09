@@ -1,9 +1,7 @@
 import allure
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
 
 from pages.base_page import BasePage
-from utils.drag_and_drop import drag_and_drop
 
 
 class ConstructorPage(BasePage):
@@ -34,13 +32,16 @@ class ConstructorPage(BasePage):
     DEFAULT_BUN = "Краторная булка N-200i"
     DEFAULT_SAUCE = "Соус фирменный Space Sauce"
 
+    @allure.step("Открыть страницу конструктора")
     def open(self) -> None:
         super().open(self.PATH)
 
+    @allure.step("Проверить, что конструктор открыт")
     def is_opened(self) -> bool:
         return self.is_visible(self.HEADING)
 
     @staticmethod
+    @allure.step("Получить локатор ингредиента")
     def ingredient_locator(name: str):
         return (
             By.XPATH,
@@ -48,6 +49,7 @@ class ConstructorPage(BasePage):
         )
 
     @staticmethod
+    @allure.step("Получить локатор счётчика ингредиента")
     def ingredient_counter_locator(name: str):
         return (
             By.XPATH,
@@ -55,28 +57,28 @@ class ConstructorPage(BasePage):
             "//p[contains(@class,'counter_counter__num')]",
         )
 
+    @allure.step("Получить счётчик ингредиента {name}")
     def get_ingredient_counter(self, name: str) -> int:
         return int(self.text(self.ingredient_counter_locator(name)))
 
+    @allure.step("Получить значение счётчика ингредиента {name}")
     def _counter_value(self, name: str) -> int:
-        elements = self.driver.find_elements(
-            *self.ingredient_counter_locator(name)
-        )
+        elements = self.find_all(self.ingredient_counter_locator(name))
         if not elements:
             return -1
         text = elements[0].text.strip()
         return int(text) if text.isdigit() else -1
 
+    @allure.step("Проверить, что модальное окно открыто")
     def is_modal_opened(self) -> bool:
         return self.is_visible(self.MODAL, timeout=2)
 
     @allure.step("Открыть карточку ингредиента {name}")
     def open_ingredient(self, name: str) -> None:
         self.click(self.ingredient_locator(name))
-        self.wait_for(
-            EC.visibility_of_element_located(self.MODAL_TITLE_INGREDIENT)
-        )
+        self.wait_until_visible(self.MODAL_TITLE_INGREDIENT)
 
+    @allure.step("Проверить модальное окно ингредиента {name}")
     def is_ingredient_modal_opened(self, name: str) -> bool:
         if not self.is_modal_opened():
             return False
@@ -89,7 +91,7 @@ class ConstructorPage(BasePage):
     @allure.step("Закрыть модальное окно")
     def close_modal(self) -> None:
         self.click(self.MODAL_CLOSE)
-        self.wait_for(EC.invisibility_of_element_located(self.MODAL))
+        self.wait_until_invisible(self.MODAL)
 
     @allure.step("Добавить ингредиент {name} в заказ")
     def add_ingredient(self, name: str) -> int:
@@ -97,11 +99,9 @@ class ConstructorPage(BasePage):
 
         source = self.find(self.ingredient_locator(name))
         target = self.find(self.BASKET)
-        drag_and_drop(self.driver, source, target)
+        self.drag_and_drop(source, target)
 
-        self.wait_for(
-            lambda _driver: self._counter_value(name) > before
-        )
+        self.wait_for(lambda _driver: self._counter_value(name) > before)
         return self._counter_value(name)
 
     @allure.step("Оформить заказ")
@@ -114,17 +114,20 @@ class ConstructorPage(BasePage):
         self.close_modal()
         return number
 
-    def get_order_number(self) -> int:
-        self.wait_for(EC.visibility_of_element_located(self.ORDER_NUMBER))
-
-        def order_number_ready(_driver) -> int | bool:
-            elements = self.driver.find_elements(*self.ORDER_NUMBER)
-            if not elements:
-                return False
-
-            text = elements[0].text.strip()
-            if text.isdigit() and text != self.ORDER_NUMBER_PLACEHOLDER:
-                return int(text)
+    @allure.step("Проверить, что номер заказа загрузился")
+    def _is_order_number_ready(self) -> int | bool:
+        elements = self.find_all(self.ORDER_NUMBER)
+        if not elements:
             return False
 
-        return self.wait_for(order_number_ready)
+        text = elements[0].text.strip()
+        if text.isdigit() and text != self.ORDER_NUMBER_PLACEHOLDER:
+            return int(text)
+        return False
+
+    @allure.step("Получить номер заказа")
+    def get_order_number(self) -> int:
+        self.wait_until_visible(self.ORDER_NUMBER)
+        return self.wait_for(
+            lambda _driver: self._is_order_number_ready()
+        )

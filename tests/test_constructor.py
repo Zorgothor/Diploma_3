@@ -20,7 +20,7 @@ class TestConstructor:
 
         constructor = ConstructorPage(driver)
         assert constructor.is_opened()
-        assert driver.current_url.rstrip("/") == BASE_URL
+        assert feed.get_current_url().rstrip("/") == BASE_URL
 
     @allure.story("Навигация")
     @allure.title("Переход в «Лента Заказов» по клику в шапке")
@@ -34,7 +34,7 @@ class TestConstructor:
 
         feed = FeedPage(driver)
         assert feed.is_opened()
-        assert driver.current_url.rstrip("/") == f"{BASE_URL}/feed"
+        assert constructor.get_current_url().rstrip("/") == f"{BASE_URL}/feed"
 
     @allure.story("Карточка ингредиента")
     @allure.title("Клик по ингредиенту открывает всплывающее окно с деталями")
